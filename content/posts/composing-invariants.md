@@ -1,7 +1,8 @@
 +++
-title = "Composing invariants"
+title = "Matematik öldü, çok yaşa Matematik!"
 date = 2026-11-26
 description = "A short Lean proof that a transition preserves the conjunction of two invariants."
+draft= true
 [extra]
 math = true
 +++
