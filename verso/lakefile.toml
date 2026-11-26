@@ -1,0 +1,11 @@
+name = "bloguz-verso"
+defaultTargets = ["companion"]
+
+[[require]]
+name = "verso"
+git = "https://github.com/leanprover/verso.git"
+rev = "304b8561790c50222551c937ce02928df0d5b445"
+
+[[lean_exe]]
+name = "companion"
+root = "Main"

@@ -1,0 +1,69 @@
+name: GitHub Pages
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v6
+      - name: Configure Pages
+        if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+        id: pages
+        uses: actions/configure-pages@v5
+      - name: Build site
+        env:
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          args=()
+          if [[ -n "$PAGES_BASE_URL" ]]; then
+            args+=(--base-url "$PAGES_BASE_URL")
+          fi
+          docker run --rm --user "$(id -u):$(id -g)" \
+            --volume "$PWD:/workspace" --workdir /workspace \
+            ghcr.io/getzola/zola:v0.23.4 build "${args[@]}"
+      - name: Set up Lean
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: verso
+          build: false
+          test: false
+      - name: Build and stage the Verso companion
+        working-directory: verso
+        run: |
+          lake exe companion --output .lake/build/companion-site
+          mkdir -p ../public/lean
+          cp -a .lake/build/companion-site/html-single/. ../public/lean/
+      - name: Upload Pages artifact
+        if: steps.pages.outcome == 'success'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

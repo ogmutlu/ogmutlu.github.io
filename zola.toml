@@ -1,0 +1,11 @@
+base_url = "https://ogmutlu.github.io/bloguz"
+title = "Bloguz"
+description = "Notes on logic, proofs, and programs."
+
+# Keep Markdown content literal, including template delimiters in code.
+skip_content_templating = ["**/*.md"]
+
+[markdown.highlighting]
+style = "inline"
+theme = "github-light"
+error_on_missing_language = true
