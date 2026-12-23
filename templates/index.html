@@ -3,4 +3,36 @@
 {% block main %}
 <h1>{{ section.title }}</h1>
 {{ section.content | safe }}
+
+{% set papers = get_section(path="papers/_index.md") %}
+{% set projects = get_section(path="projects/_index.md") %}
+{% set blog = get_section(path="posts/_index.md") %}
+{% set heading = "h3" %}
+<section>
+  <h2 class="label">Selected work</h2>
+  <ul class="posts">
+    {% set base = papers.permalink %}
+    {% for entry in papers.extra.entries %}{% if entry.featured %}
+    {% include "entry.html" %}
+    {% endif %}{% endfor %}
+    {% set base = projects.permalink %}
+    {% for entry in projects.extra.entries %}{% if entry.featured %}
+    {% include "entry.html" %}
+    {% endif %}{% endfor %}
+  </ul>
+</section>
+
+{% if blog.pages %}
+{% set post = blog.pages | first %}
+<section>
+  <h2 class="label">Latest post</h2>
+  <ul class="posts">
+    <li>
+      <h3><a href="{{ post.permalink }}">{{ post.title }}</a></h3>
+      <time datetime="{{ post.date }}">{{ post.date | date(format="%B %e, %Y") }}</time>
+      {% if post.description %}<p>{{ post.description }}</p>{% endif %}
+    </li>
+  </ul>
+</section>
+{% endif %}
 {% endblock main %}

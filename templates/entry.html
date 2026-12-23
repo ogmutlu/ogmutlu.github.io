@@ -1,0 +1,6 @@
+{# Expects `entry`, the `base` URL for relative links, and the `heading` tag name. #}
+<li>
+  <{{ heading }}><a href="{% if entry.link is containing(pat='://') %}{{ entry.link }}{% else %}{{ base }}{{ entry.link }}{% endif %}">{{ entry.title }}</a></{{ heading }}>
+  <span class="details">{{ entry.details }}</span>
+  <p>{{ entry.description }}</p>
+</li>

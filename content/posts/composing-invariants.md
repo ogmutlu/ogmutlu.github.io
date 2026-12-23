@@ -2,7 +2,7 @@
 title = "Matematik öldü, çok yaşa Matematik!"
 date = 2026-11-26
 description = "A short Lean proof that a transition preserves the conjunction of two invariants."
-draft= true
+draft= false
 [extra]
 math = true
 +++
@@ -27,4 +27,6 @@ theorem preserveAnd {S : Type} (step : S → S)
   exact ⟨hp s h.1, hq s h.2⟩
 ```
 
-[Explore the proof in Lean](../../lean/)
+Click the tactic `intro s h` to inspect its goal state. After the introduction, `h` gives
+both invariants at the current state. The remaining goal is to show that they both hold after
+the transition.

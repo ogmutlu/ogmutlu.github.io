@@ -10,11 +10,12 @@ fi
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 preview_dir=".lake/build/preview/$port"
+source_dir="verso/$preview_dir/source"
 site_dir="verso/$preview_dir/site"
 
-(cd verso && lake exe companion --output "$preview_dir/verso")
-zola build --base-url "http://127.0.0.1:$port" --output-dir "$site_dir" --force
-mkdir -p "$site_dir/lean"
-cp -a "verso/$preview_dir/verso/html-single/." "$site_dir/lean/"
+# Zola builds a copy of the site in which Verso has checked and rendered the lean4 code blocks.
+rm -rf "$source_dir"
+(cd verso && lake exe snippets .. "$preview_dir/source")
+zola --root "$source_dir" build --base-url "http://127.0.0.1:$port" --output-dir "$site_dir" --force
 
 exec python3 -u -m http.server "$port" --bind 127.0.0.1 --directory "$site_dir"

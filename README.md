@@ -1,6 +1,6 @@
 # Bloguz
 
-Bloguz is a static blog built with [Zola](https://www.getzola.org/). Zola turns Markdown into HTML, dates into a chronological post list, and `lean4` fences into highlighted code. KaTeX renders equations in the browser on posts that enable math.
+Bloguz is a static blog built with [Zola](https://www.getzola.org/). Zola turns Markdown into HTML, dates into a chronological post list, and code fences into highlighted code. [Verso](https://github.com/leanprover/verso) checks `lean4` fences and makes them interactive. KaTeX renders equations in the browser on posts that enable math.
 
 ## Preview and build
 
@@ -14,7 +14,7 @@ Open `http://127.0.0.1:8000/`. Press Ctrl+C in the terminal running the preview 
 
 If port 8000 is already in use, run `./serve.sh 8001` and open `http://127.0.0.1:8001/`. Each port has its own preview output under `verso/.lake/build/preview/`.
 
-Use `zola build --base-url https://OWNER.github.io/REPO/` to build the Zola portion locally with the published URL.
+Use `zola build --base-url https://OWNER.github.io/REPO/` to build the Zola portion locally with the published URL. Lean code is then highlighted, but not checked or interactive.
 
 ## Edit the introduction
 
@@ -25,6 +25,8 @@ Edit `content/_index.md` to change the heading and bio on the Home page. The Blo
 - **Projects:** edit the `[[extra.entries]]` blocks in `content/projects/_index.md`. Entries appear in file order.
 - **Papers:** put the PDF in `content/papers/`, then add an `[[extra.entries]]` block to `content/papers/_index.md` with the filename as its `link`.
 - **CV:** replace `static/cv.pdf`. The home page links to it.
+
+Add `featured = true` to a project or paper to also list it under **Selected work** on the home page. The newest published post appears there under **Latest post**.
 
 ## Write a post
 
@@ -49,20 +51,43 @@ example (P : Prop) (h : P) : P := h
 ```
 ````
 
-Omit `[extra]` and `math = true` for a post without equations. KaTeX reads the HTML text that Zola generates, so escape Markdown punctuation if it interferes with a formula. For example, use four backslashes in the Markdown source to send the TeX line break `\\` through to KaTeX. Code fences are excluded from math rendering. The website build highlights Lean syntax. Run Lean separately when you want to check an example.
+Omit `[extra]` and `math = true` for a post without equations. KaTeX reads the HTML text that Zola generates, so escape Markdown punctuation if it interferes with a formula. For example, use four backslashes in the Markdown source to send the TeX line break `\\` through to KaTeX. Code fences are excluded from math rendering.
+
+### Lean code
+
+The build runs Lean on every `lean4` fence. Readers can hover over the code for types and documentation, and click a tactic to see its proof state.
+
+- An error in a `lean4` fence fails the build and prints the Markdown file and line. Warnings are printed too, but don't fail it.
+- The fences of one post share an environment, so later ones can use earlier definitions. Imports go at the top of the first fence. Packages other than Lean's own library, such as Mathlib, have to be added to `verso/lakefile.toml`.
+- Use a `lean` fence for code that shouldn't be checked. It is only highlighted, and so are indented fences.
+- Drafts are not checked.
+
+### Show parts of a Lean file
+
+For longer developments, put a Lean file in `verso/Posts/` and name the parts to show in the post. This block shows two definitions from `verso/Posts/ComposingInvariants.lean`, in this order:
+
+````markdown
+```lean4, from=ComposingInvariants
+preserveAnd
+Invariant
+```
+````
+
+- The comma after `lean4` is required. For a file in a subfolder, use dots, as in `from=Logic.Basics`.
+- A definition is shown in full, with its doc comment and proof. You can leave out its namespace if the name is still unambiguous.
+- To show only some lines, put `-- ANCHOR: name` and `-- ANCHOR_END: name` comments around them in the Lean file and use that name in the post. The comments themselves are never shown.
+- The build fails if the file has errors or a name doesn't exist. Unchanged files are not checked again.
+- Files in `verso/Posts/` can import each other, for example with `import Posts.Logic.Basics`. A plain `lean4` fence doesn't see their definitions.
+- Each block links to the file on GitHub, at the right lines if it names one thing. The address is `sourceUrl` in `verso/Main.lean`. Readers can only open the link if the repository is public and the file is pushed.
 
 ## How it is set up
 
-- `zola.toml` sets the site metadata, keeps post bodies literal, and enables Zola's built-in Lean highlighting.
+- `zola.toml` sets the site metadata, keeps post bodies literal, and enables Zola's built-in syntax highlighting.
 - `content/_index.md` supplies the home page. `content/posts/_index.md` sets the Blog heading and article sort order.
-- `templates/` contains the shared HTML shell and navigation, landing page, post list, article layout, and the `entries.html` list shared by Projects and Papers. `static/site.css` provides the styling. The article layout loads pinned KaTeX assets from jsDelivr for math-enabled posts. `static/math.js` sets inline and display delimiters.
-- `.github/workflows/pages.yml` builds Zola, then adds the Verso HTML and assets under `public/lean/`. On the default branch, it gets the production base URL from GitHub Pages, uploads `public/` as an artifact, and deploys it. Pull requests and other branches build for validation.
-
-## Preview the interactive Lean companion
-
-The Lake project in `verso/` pins the Lean toolchain and the Verso dependency. Its `Main.lean` contains the companion page for **Composing invariants**. Verso elaborates the example and renders the proof states alongside the code.
-
-With `./serve.sh` running, open `http://127.0.0.1:8000/posts/composing-invariants/` and follow **Explore the proof in Lean**. When updating the example, keep the Markdown fence and the Verso fence in sync.
+- `templates/` contains the shared HTML shell and navigation, landing page, post list, article layout, 404 page, and the `entries.html` list shared by Projects and Papers. `static/site.css` provides the styling and the colors of both themes, and `static/fonts/` holds Source Serif 4 with its license. The article layout loads pinned KaTeX assets from jsDelivr for math-enabled posts. `static/math.js` sets inline and display delimiters.
+- `static/theme.js` runs the theme button. The site follows the system theme until a reader picks the other one, and the browser remembers that choice. Zola writes the light and dark code colors to `giallo-light.css` and `giallo-dark.css`.
+- `verso/` is a Lake project that pins the Lean toolchain and the Verso dependency. Its `Main.lean` copies the site and replaces the `lean4` fences in the copy with Verso's HTML, and Zola then builds that copy. Your Markdown files stay as they are. `static/lean.css` gives the interactive code the site's colors.
+- `.github/workflows/pages.yml` runs the same two steps. On the default branch, it gets the production base URL from GitHub Pages, uploads `public/` as an artifact, and deploys it. Pull requests and other branches build for validation.
 
 ## Publish on GitHub Pages
 

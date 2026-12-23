@@ -1,0 +1,34 @@
+/* Site colors and fonts for Verso's interactive code. Loaded after verso/code.css. */
+:root {
+  --verso-text-font-family: var(--serif);
+  --verso-structure-font-family: var(--serif);
+  --verso-text-color: var(--text);
+  --verso-code-color: var(--text);
+  --verso-code-keyword-color: light-dark(#d73a49, #f97583);
+  --verso-code-const-color: light-dark(#6f42c1, #b392f0);
+  --verso-code-hover-bg-color: light-dark(#e3eaf3, #2a3648);
+
+  --verso-tooltip-color: var(--text);
+  --verso-tooltip-bg-color: var(--surface);
+  --verso-tooltip-border-color: var(--line);
+  --verso-tooltip-separator-color: var(--line);
+  --verso-message-error-color: light-dark(#cc0000, #ff8f8f);
+  --verso-code-info-hover-bg-color: light-dark(#c9d8ff, #27407f);
+  --verso-code-warning-hover-bg-color: light-dark(#ffd580, #66480c);
+  --verso-code-error-hover-bg-color: light-dark(#ffb3b3, #7a2b2b);
+
+  --verso-tactic-state-color: var(--text);
+  --verso-tactic-state-bg-color: var(--surface);
+  --verso-tactic-state-border-color: var(--line);
+  --verso-tactic-toggle-color: var(--muted);
+  --verso-tactic-toggle-checked-color: var(--link);
+}
+
+.lean-block:has(+ .lean-source) {
+  margin-bottom: 0.4rem;
+}
+
+.lean-source {
+  margin-top: 0;
+  font: 0.875rem/1.4 var(--sans);
+}

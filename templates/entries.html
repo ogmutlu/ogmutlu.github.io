@@ -6,12 +6,10 @@
 <h1>{{ section.title }}</h1>
 {{ section.content | safe }}
 <ul class="posts">
+  {% set base = section.permalink %}
+  {% set heading = "h2" %}
   {% for entry in section.extra.entries %}
-  <li>
-    <h2><a href="{{ entry.link }}">{{ entry.title }}</a></h2>
-    <span class="details">{{ entry.details }}</span>
-    <p>{{ entry.description }}</p>
-  </li>
+  {% include "entry.html" %}
   {% endfor %}
 </ul>
 {% endblock main %}
