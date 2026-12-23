@@ -5,11 +5,32 @@
 {% block main %}
 <h1>{{ section.title }}</h1>
 {{ section.content | safe }}
+{% set base = section.permalink %}
+{% if section.extra.sections %}
+{% set heading = "h3" %}
+{% for entry in section.extra.entries %}{% if not entry.section or entry.section not in section.extra.sections %}
+{{ throw(message="The entry `" ~ entry.title ~ "` needs a `section` from the `sections` list in " ~ section.relative_path) }}
+{% endif %}{% endfor %}
+{% for name in section.extra.sections %}
+{% set_global used = false %}
+{% for entry in section.extra.entries %}{% if entry.section == name %}{% set_global used = true %}{% endif %}{% endfor %}
+{% if used %}
+<section>
+  <h2 class="label">{{ name }}</h2>
+  <ul class="posts">
+    {% for entry in section.extra.entries %}{% if entry.section == name %}
+    {% include "entry.html" %}
+    {% endif %}{% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endfor %}
+{% else %}
+{% set heading = "h2" %}
 <ul class="posts">
-  {% set base = section.permalink %}
-  {% set heading = "h2" %}
   {% for entry in section.extra.entries %}
   {% include "entry.html" %}
   {% endfor %}
 </ul>
+{% endif %}
 {% endblock main %}

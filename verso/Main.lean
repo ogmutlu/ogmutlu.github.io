@@ -15,6 +15,8 @@ definitions, and only the first block can have imports.
 
 A `lean4, from=Name` block shows parts of `verso/Posts/Name.lean` instead. Each of its lines names a
 definition, or a passage between `-- ANCHOR: name` and `-- ANCHOR_END: name` comments.
+
+In posts with `math = true`, formulas between dollar signs become MathML. `mathml.py` converts them.
 -/
 
 open Lean Elab
@@ -27,9 +29,12 @@ open System (FilePath)
 /-- Where readers can see the Lean files that posts embed. -/
 def sourceUrl := "https://github.com/ogmutlu/bloguz/blob/main"
 
-/-- A run of Markdown to keep as it is, or a `lean4` block whose code starts on the given line. -/
+/-- A part of a Markdown file. Text and code start on the given line. -/
 inductive Piece where
-  | markdown (text : String)
+  /-- Text that can contain formulas -/
+  | markdown (firstLine : Nat) (text : String)
+  /-- Front matter and code blocks to keep as they are -/
+  | verbatim (text : String)
   /-- Code to check and show -/
   | lean (firstLine : Nat) (code : String)
   /-- Names of things to show from a module in `verso/Posts/` -/
@@ -50,49 +55,201 @@ def leanFence? (info : String) : Option (Option String) :=
   | ["lean4", option] => (option.dropPrefix? "from=").map (some ·.trimAscii.copy)
   | _ => none
 
-/-- Splits Markdown into `lean4` blocks and everything else. Other code blocks are left alone. -/
+/-- Splits a Markdown file into text, `lean4` blocks, and parts to leave alone. -/
 def splitMarkdown (contents : String) : Array Piece := Id.run do
   let mut pieces := #[]
   let mut text := ""
+  let mut textLine := 1
   -- The character and length of the open fence, and for `lean4` its first line and module
   let mut fence? : Option (Char × Nat × Option (Nat × Option String)) := none
   let mut code := ""
   let mut number := 0
+  let block (lean? : Option (Nat × Option String)) (code : String) : Piece :=
+    match lean? with
+    | some (first, some module) => .embed first module code
+    | some (first, none) => .lean first code.trimAsciiEnd.copy
+    | none => .verbatim code
   for line in contents.splitOn "\n" do
     number := number + 1
     match fence? with
     | some (char, length, lean?) =>
       let isEnd := fenceLength line char ≥ length && line.toList.all fun c => c == char || c.isWhitespace
-      if let some (first, module?) := lean? then
-        if isEnd then
-          pieces := pieces.push <| match module? with
-            | some module => .embed first module code
-            | none => .lean first code.trimAsciiEnd.copy
-          code := ""
-        else
-          code := code ++ line ++ "\n"
-      else
-        text := text ++ line ++ "\n"
-      if isEnd then fence? := none
+      if !isEnd || lean?.isNone then code := code ++ line ++ "\n"
+      if isEnd then
+        pieces := pieces.push (block lean? code)
+        fence? := none
+        textLine := number + 1
     | none =>
-      let char := if line.startsWith "~" then '~' else '`'
+      -- Front matter works like a code block fenced with `+++`
+      let char := if line.startsWith "~" then '~' else if number == 1 && line.startsWith "+" then '+' else '`'
       let length := fenceLength line char
-      let lean? := if length > 0 then leanFence? (String.ofList (line.toList.drop length)) else none
-      if length > 0 then fence? := some (char, length, lean?.map (number + 1, ·))
-      if lean?.isSome then
-        pieces := pieces.push (.markdown text)
+      if length > 0 then
+        let lean? := leanFence? (String.ofList (line.toList.drop length))
+        fence? := some (char, length, lean?.map (number + 1, ·))
+        pieces := pieces.push (.markdown textLine text)
         text := ""
+        code := if lean?.isSome then "" else line ++ "\n"
       else
         text := text ++ line ++ "\n"
   -- `splitOn` yields one more line than there are line breaks
-  return pieces.push (.markdown (text.dropEnd 1).copy)
+  return pieces.push <| match fence? with
+    | some (_, _, lean?) => block lean? (code.dropEnd 1).copy
+    | none => .markdown textLine (text.dropEnd 1).copy
 
-/-- Whether the TOML front matter sets `draft = true`. -/
-def isDraft (contents : String) : Bool :=
+/-- Whether the TOML front matter sets an option such as `draft = true`. -/
+def isEnabled (option contents : String) : Bool :=
   match contents.splitOn "+++" with
   | _ :: frontMatter :: _ =>
-    frontMatter.splitOn "\n" |>.any fun line => String.ofList (line.toList.filter (!·.isWhitespace)) == "draft=true"
+    frontMatter.splitOn "\n" |>.any fun line =>
+      String.ofList (line.toList.filter (!·.isWhitespace)) == s!"{option}=true"
   | _ => false
+
+/-- LaTeX between `$` or `$$`, and the line where it starts. -/
+structure Formula where
+  latex : String
+  display : Bool
+  firstLine : Nat
+
+/--
+Finds the formulas in Markdown text and returns them with the text before each one, and the text after
+the last one. Code in backticks and escaped characters such as `\\$` are left alone. Fails with the
+line of a formula that doesn't end in its paragraph.
+-/
+def findFormulas (firstLine : Nat) (text : String) : Except Nat (Array (String × Formula) × String) := do
+  let chars := text.toList.toArray
+  let run (i : Nat) (char : Char) : Nat := Id.run do
+    let mut j := i
+    while chars[j]? == some char do j := j + 1
+    return j - i
+  let slice (i j : Nat) : String := String.ofList (chars.extract i j).toList
+  let mut found := #[]
+  let mut start := 0
+  let mut line := firstLine
+  let mut i := 0
+  while i < chars.size do
+    let mut next := i + 1
+    if chars[i]! == '\\' then
+      next := i + 2
+    else if chars[i]! == '`' then
+      -- Code ends at the next run of as many backticks
+      let length := run i '`'
+      next := i + length
+      let mut j := next
+      while j < chars.size do
+        let closing := run j '`'
+        if closing == length then
+          next := j + length
+          break
+        j := j + max closing 1
+    else if chars[i]! == '$' then
+      let length := min (run i '$') 2
+      let mut depth : Int := 0
+      let mut j := i + length
+      let mut end? := none
+      while j < chars.size do
+        let char := chars[j]!
+        if char == '\\' then
+          j := j + 2
+          continue
+        if char == '{' then depth := depth + 1
+        if char == '}' then depth := depth - 1
+        if char == '\n' && ((chars.toList.drop (j + 1)).takeWhile (· != '\n')).all Char.isWhitespace then break
+        if char == '$' && depth ≤ 0 && run j '$' ≥ length then
+          end? := some j
+          break
+        j := j + 1
+      let some stop := end? | throw line
+      found := found.push (slice start i, { latex := slice (i + length) stop, display := length == 2, firstLine := line })
+      next := stop + length
+      start := next
+    line := line + (chars.extract i next).count '\n'
+    i := next
+  return (found, slice start chars.size)
+
+/-- The program that converts formulas. It starts with the first post that needs it. -/
+abbrev MathProcess := IO.Process.Child { stdin := .piped, stdout := .piped }
+
+/-- Converts all formulas of a file to MathML, or returns the line and message of an error. -/
+def convertFormulas (process : IO.Ref (Option MathProcess)) (site : FilePath) (formulas : Array Formula) :
+    IO (Except (Nat × String) (Array String)) := do
+  let child ← match ← process.get with
+    | some child => pure child
+    | none =>
+      IO.Process.spawn {
+        cmd := "uv", args := #["run", "--quiet", "--script", (site / "verso" / "mathml.py").toString]
+        stdin := .piped, stdout := .piped }
+  process.set (some child)
+  child.stdin.putStrLn (toJson (formulas.map fun formula => (formula.latex, formula.display))).compress
+  child.stdin.flush
+  let answer ← child.stdout.getLine
+  if answer.isEmpty then throw <| .userError "verso/mathml.py stopped. It needs uv to run: https://docs.astral.sh/uv/"
+  let answer ← IO.ofExcept (Json.parse answer)
+  if let .ok mathml := answer.getObjValAs? (Array String) "mathml" then return .ok mathml
+  let index ← IO.ofExcept (answer.getObjValAs? Nat "index")
+  let offset ← IO.ofExcept (answer.getObjValAs? Nat "offset")
+  let message ← IO.ofExcept (answer.getObjValAs? String "error")
+  let some formula := formulas[index]? | throw <| .userError message
+  return .error (formula.firstLine + ((formula.latex.toList.take offset).count '\n'), message)
+
+/-- Writes punctuation outside of tags as character references, so that Markdown doesn't act on it. -/
+def protectFromMarkdown (html : String) : String := Id.run do
+  let mut out := ""
+  let mut inTag := false
+  for char in html.toList do
+    if char == '<' then inTag := true
+    if inTag || char.val ≥ 128 || char.isAlphanum || char == ' ' || char == '&' || char == '#' || char == ';' then
+      out := out.push char
+    else
+      out := out ++ s!"&#{char.val};"
+    if char == '>' then inTag := false
+  return out
+
+/--
+The HTML for a formula. Also moves an opening parenthesis from the text before it, and punctuation
+from the text after it, into the same element, so that they stay on one line.
+-/
+def formulaHtml (display : Bool) (mathml before after : String) : String × String × String :=
+  let html := protectFromMarkdown mathml
+  if display then (before, s!"<span class=\"formula\">{html}</span>", after)
+  else
+    let opening := if before.endsWith "(" then "(" else ""
+    let closing := String.ofList (after.toList.takeWhile (",.;:?!)".contains ·))
+    ((before.dropEnd opening.length).copy,
+      if opening.isEmpty && closing.isEmpty then html else s!"<span class=\"nowrap\">{opening}{html}{closing}</span>",
+      (after.drop closing.length).copy)
+
+/-- Replaces the formulas in the text of a file. Returns the new parts and whether there were errors. -/
+def renderFormulas (process : IO.Ref (Option MathProcess)) (site file : FilePath) (pieces : Array Piece) :
+    IO (Array Piece × Bool) := do
+  let mut texts := #[]
+  for piece in pieces do
+    let .markdown firstLine text := piece | texts := texts.push (#[], ""); continue
+    match findFormulas firstLine text with
+    | .ok found => texts := texts.push found
+    | .error line =>
+      IO.eprintln s!"{file}:{line}: error: this formula has no closing dollar sign. Write \\$ for a dollar sign in the text."
+      return (pieces, true)
+  let formulas := texts.flatMap (·.1.map (·.2))
+  if formulas.isEmpty then return (pieces, false)
+  match ← convertFormulas process site formulas with
+  | .error (line, message) =>
+    IO.eprintln s!"{file}:{line}: error: {message}"
+    return (pieces, true)
+  | .ok mathml =>
+    let mut remaining := mathml.toList
+    let mut rendered := #[]
+    for piece in pieces, (parts, last) in texts do
+      let .markdown firstLine _ := piece | rendered := rendered.push piece; continue
+      let mut out := ""
+      let mut before := parts[0]?.elim last (·.1)
+      for (_, formula) in parts, i in [0:parts.size] do
+        let after := parts[i + 1]?.elim last (·.1)
+        let (before', html, after') := formulaHtml formula.display remaining.head! before after
+        out := out ++ before' ++ html
+        before := after'
+        remaining := remaining.tail
+      rendered := rendered.push (.markdown firstLine (out ++ before))
+    return (rendered, false)
 
 /--
 Checks one block and returns its highlighted code, the state for the next block, and whether it
@@ -220,8 +377,9 @@ def Source.find (source : Source) (name : String) : Except String (Highlighted �
 /-- The element that holds a page's hover texts, which `code.js` reads. -/
 def hoversId := "lean-hovers"
 
-/-- Replaces the `lean4` blocks of a Markdown file. Returns the new text and whether there were errors. -/
-unsafe def convert (site file : FilePath) (contents : String) : IO (String × Bool) := do
+/-- Replaces the formulas and `lean4` blocks of a file. Returns the new text and whether there were errors. -/
+unsafe def convert (process : IO.Ref (Option MathProcess)) (site file : FilePath) (contents : String) :
+    IO (String × Bool) := do
   let mut out := ""
   let mut failed := false
   let mut leanState? := none
@@ -233,9 +391,12 @@ unsafe def convert (site file : FilePath) (contents : String) : IO (String × Bo
   let render (firstLine : Nat) (code : Highlighted) (state : Hover.State Html) :=
     let (html, state) := code.blockHtml s!"line-{firstLine}" |>.run context |>.run state
     ((Html.tag "pre" #[("class", "lean-block")] html).asString.trimAscii.copy ++ "\n", state)
-  for piece in splitMarkdown contents do
+  let mut pieces := splitMarkdown contents
+  if isEnabled "math" contents then
+    (pieces, failed) ← renderFormulas process site file pieces
+  for piece in pieces do
     match piece with
-    | .markdown text => out := out ++ text
+    | .markdown _ text | .verbatim text => out := out ++ text
     | .lean firstLine code =>
       let (highlighted, leanState, blockFailed) ← checkBlock file firstLine code leanState?
       leanState? := some leanState
@@ -289,6 +450,7 @@ unsafe def main (args : List String) : IO UInt32 := do
     return 2
   initSearchPath (← findSysroot)
   let mut failed := false
+  let mathProcess ← IO.mkRef none
   IO.FS.createDirAll dest
   IO.FS.writeFile (dest / "zola.toml") (← IO.FS.readFile (site / "zola.toml"))
   for dir in ["content", "static", "templates"] do
@@ -302,8 +464,8 @@ unsafe def main (args : List String) : IO UInt32 := do
       if let some parent := (dest / file).parent then IO.FS.createDirAll parent
       if dir == "content" && path.extension == some "md" then
         let contents ← IO.FS.readFile path
-        if !isDraft contents then
-          let (contents, fileFailed) ← convert site file contents
+        if !isEnabled "draft" contents then
+          let (contents, fileFailed) ← convert mathProcess site file contents
           failed := failed || fileFailed
           IO.FS.writeFile (dest / file) contents
           continue

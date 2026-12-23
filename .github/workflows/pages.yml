@@ -30,7 +30,11 @@ jobs:
           lake-package-directory: verso
           build: false
           test: false
-      - name: Check and render Lean code
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+      - name: Render Lean code and formulas
         working-directory: verso
         run: |
           rm -rf .lake/build/site-source
@@ -45,7 +49,7 @@ jobs:
           fi
           docker run --rm --user "$(id -u):$(id -g)" \
             --volume "$PWD:/workspace" --workdir /workspace \
-            ghcr.io/getzola/zola:v0.23.4 --root verso/.lake/build/site-source \
+            ghcr.io/getzola/zola:v0.23.6 --root verso/.lake/build/site-source \
             build --output-dir public "${args[@]}"
       - name: Upload Pages artifact
         if: steps.pages.outcome == 'success'

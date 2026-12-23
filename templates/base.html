@@ -5,6 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ config.title }}{% endblock title %}</title>
+  <link rel="icon" href="{{ get_url(path='favicon.svg') }}" type="image/svg+xml">
   <link rel="preload" href="{{ get_url(path='fonts/source-serif-4-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ get_url(path='site.css') }}">
   {% block head %}{% endblock head %}
@@ -13,12 +14,15 @@
 <body>
   <div class="shell">
     <header class="site-header">
-      <a href="{{ get_url(path='@/_index.md') }}">{{ config.title }}</a>
+      <a class="brand" href="{{ get_url(path='@/_index.md') }}">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2.5v15M4 10h9"/><rect x="-3" y="-3" width="6" height="6" transform="translate(15 10) rotate(45)"/></svg>
+        {{ config.title }}
+      </a>
       <nav aria-label="Main navigation">
         <a href="{{ get_url(path='@/_index.md') }}"{% if path == "/" %} aria-current="page"{% endif %}>Home</a>
         <a href="{{ get_url(path='@/posts/_index.md') }}"{% if path == "/posts/" %} aria-current="page"{% elif path is starting_with(pat="/posts/") %} aria-current="true"{% endif %}>Blog</a>
         <a href="{{ get_url(path='@/projects/_index.md') }}"{% if path == "/projects/" %} aria-current="page"{% endif %}>Projects</a>
-        <a href="{{ get_url(path='@/papers/_index.md') }}"{% if path == "/papers/" %} aria-current="page"{% endif %}>Papers</a>
+        <a href="{{ get_url(path='@/university/_index.md') }}"{% if path == "/university/" %} aria-current="page"{% endif %}>University</a>
       </nav>
       <button class="theme-toggle" type="button" aria-label="Dark theme" title="Switch theme"></button>
     </header>

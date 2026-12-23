@@ -1,16 +1,16 @@
 # Bloguz
 
-Bloguz is a static blog built with [Zola](https://www.getzola.org/). Zola turns Markdown into HTML, dates into a chronological post list, and code fences into highlighted code. [Verso](https://github.com/leanprover/verso) checks `lean4` fences and makes them interactive. KaTeX renders equations in the browser on posts that enable math.
+Bloguz is a static blog built with [Zola](https://www.getzola.org/). Zola turns Markdown into HTML, dates into a chronological post list, and code fences into highlighted code. [Verso](https://github.com/leanprover/verso) checks `lean4` fences and makes them interactive. [math-core](https://github.com/tmke8/math-core) turns LaTeX formulas into MathML, which browsers display without a script.
 
 ## Preview and build
 
-Install [Zola 0.23.4](https://github.com/getzola/zola/releases/tag/v0.23.4), the version used by CI, along with [elan](https://github.com/leanprover/elan) and Python 3. From the repository root, run:
+Install [Zola 0.23.6](https://github.com/getzola/zola/releases/tag/v0.23.6), the version used by CI, along with [elan](https://github.com/leanprover/elan), [uv](https://docs.astral.sh/uv/) and rsync. From the repository root, run:
 
 ```sh
 ./serve.sh
 ```
 
-Open `http://127.0.0.1:8000/`. Press Ctrl+C in the terminal running the preview to stop it. After editing, run the script again to rebuild.
+Open `http://127.0.0.1:8000/`. When you save a file, the script checks the Lean code and formulas again, rebuilds the site, and refreshes the browser after a few seconds. If there is an error, it is printed in the terminal and the last working version stays open until you fix it. Press Ctrl+C in the terminal to stop the preview.
 
 If port 8000 is already in use, run `./serve.sh 8001` and open `http://127.0.0.1:8001/`. Each port has its own preview output under `verso/.lake/build/preview/`.
 
@@ -20,13 +20,13 @@ Use `zola build --base-url https://OWNER.github.io/REPO/` to build the Zola port
 
 Edit `content/_index.md` to change the heading and bio on the Home page. The Blog tab opens the post list at `/posts/`.
 
-## Edit projects, papers, and the CV
+## Edit projects, university work, and the CV
 
 - **Projects:** edit the `[[extra.entries]]` blocks in `content/projects/_index.md`. Entries appear in file order.
-- **Papers:** put the PDF in `content/papers/`, then add an `[[extra.entries]]` block to `content/papers/_index.md` with the filename as its `link`.
+- **University:** edit the `[[extra.entries]]` blocks in `content/university/_index.md`. Each one names its `section`: Theses, Seminar papers, or Courses. For a thesis or paper, put the PDF in `content/university/` and use the filename as the `link`. Courses can go without a link. The `sections` list at the top sets the order of the sections.
 - **CV:** replace `static/cv.pdf`. The home page links to it.
 
-Add `featured = true` to a project or paper to also list it under **Selected work** on the home page. The newest published post appears there under **Latest post**.
+Add `featured = true` to a project or university entry to also list it under **Selected work** on the home page. The newest published post appears there under **Latest post**.
 
 ## Write a post
 
@@ -51,7 +51,16 @@ example (P : Prop) (h : P) : P := h
 ```
 ````
 
-Omit `[extra]` and `math = true` for a post without equations. KaTeX reads the HTML text that Zola generates, so escape Markdown punctuation if it interferes with a formula. For example, use four backslashes in the Markdown source to send the TeX line break `\\` through to KaTeX. Code fences are excluded from math rendering.
+Omit `[extra]` and `math = true` for a post without formulas.
+
+### Formulas
+
+With `math = true`, `$…$` is a formula in the text and `$$…$$` is one on its own line. They are written in plain LaTeX, so nothing in them needs to be escaped for Markdown.
+
+- Write `\$` for a dollar sign in the text. Dollar signs in code are left alone.
+- An error in a formula fails the build and prints the Markdown file and line.
+- Equations in `\begin{align}…\end{align}` are numbered. Give one a `\label{eq:name}` to refer to it with `$\eqref{eq:name}$`.
+- Formulas in `\text{…}` aren't supported. In a block quote, write each formula on one line.
 
 ### Lean code
 
@@ -84,9 +93,9 @@ Invariant
 
 - `zola.toml` sets the site metadata, keeps post bodies literal, and enables Zola's built-in syntax highlighting.
 - `content/_index.md` supplies the home page. `content/posts/_index.md` sets the Blog heading and article sort order.
-- `templates/` contains the shared HTML shell and navigation, landing page, post list, article layout, 404 page, and the `entries.html` list shared by Projects and Papers. `static/site.css` provides the styling and the colors of both themes, and `static/fonts/` holds Source Serif 4 with its license. The article layout loads pinned KaTeX assets from jsDelivr for math-enabled posts. `static/math.js` sets inline and display delimiters.
+- `templates/` contains the shared HTML shell and navigation, landing page, post list, article layout, 404 page, and the `entries.html` list shared by Projects and University. `static/site.css` provides the styling and the colors of both themes, and `static/fonts/` holds Source Serif 4 and the math font New Computer Modern Math with their licenses. The logo is drawn in `templates/base.html` and `static/favicon.svg`. `static/math.css` styles formulas and is loaded on posts that enable math.
 - `static/theme.js` runs the theme button. The site follows the system theme until a reader picks the other one, and the browser remembers that choice. Zola writes the light and dark code colors to `giallo-light.css` and `giallo-dark.css`.
-- `verso/` is a Lake project that pins the Lean toolchain and the Verso dependency. Its `Main.lean` copies the site and replaces the `lean4` fences in the copy with Verso's HTML, and Zola then builds that copy. Your Markdown files stay as they are. `static/lean.css` gives the interactive code the site's colors.
+- `verso/` is a Lake project that pins the Lean toolchain and the Verso dependency. Its `Main.lean` copies the site and replaces the `lean4` fences in the copy with Verso's HTML and the formulas with MathML from `mathml.py`. Zola then builds that copy. Your Markdown files stay as they are. `static/lean.css` gives the interactive code the site's colors.
 - `.github/workflows/pages.yml` runs the same two steps. On the default branch, it gets the production base URL from GitHub Pages, uploads `public/` as an artifact, and deploys it. Pull requests and other branches build for validation.
 
 ## Publish on GitHub Pages

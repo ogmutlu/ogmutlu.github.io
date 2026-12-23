@@ -8,8 +8,8 @@
 <ul class="posts">
   {% for post in section.pages %}
   <li>
-    <h2><a href="{{ post.permalink }}">{{ post.title }}</a></h2>
     <time datetime="{{ post.date }}">{{ post.date | date(format="%B %e, %Y") }}</time>
+    <h2><a href="{{ post.permalink }}">{{ post.title }}</a></h2>
     {% if post.description %}<p>{{ post.description }}</p>{% endif %}
   </li>
   {% endfor %}

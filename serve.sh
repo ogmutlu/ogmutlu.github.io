@@ -9,13 +9,39 @@ fi
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-preview_dir=".lake/build/preview/$port"
-source_dir="verso/$preview_dir/source"
-site_dir="verso/$preview_dir/site"
+preview="verso/.lake/build/preview/$port"
+mkdir -p "$preview"
+zola=
 
-# Zola builds a copy of the site in which Verso has checked and rendered the lean4 code blocks.
-rm -rf "$source_dir"
-(cd verso && lake exe snippets .. "$preview_dir/source")
-zola --root "$source_dir" build --base-url "http://127.0.0.1:$port" --output-dir "$site_dir" --force
+# Verso checks and renders the lean4 code blocks in a fresh copy of the site. Only the files that
+# changed then reach the copy that Zola watches, so Zola rebuilds and refreshes the browser.
+render() {
+  touch "$preview/started"
+  rm -rf "$preview/next"
+  (cd verso && lake exe snippets .. "../$preview/next") &&
+    rsync --recursive --checksum --delete "$preview/next/" "$preview/source/"
+}
 
-exec python3 -u -m http.server "$port" --bind 127.0.0.1 --directory "$site_dir"
+# Deleting or renaming a file changes its folder, so -newer notices that too.
+wait_for_change() {
+  until [[ -n $(find zola.toml content static templates verso -path verso/.lake -prune \
+      -o -newer "$preview/started" -print -quit 2>/dev/null) ]]; do
+    if [[ -n $zola ]] && ! kill -0 "$zola" 2>/dev/null; then
+      exit 1
+    fi
+    sleep 0.3
+  done
+}
+
+until render; do
+  echo 'The preview starts once this is fixed. Waiting for changes…' >&2
+  wait_for_change
+done
+
+trap 'kill "$zola" 2>/dev/null || true' EXIT
+zola --root "$preview/source" serve --port "$port" --output-dir "$preview/site" --force --debounce 100 &
+zola=$!
+
+while wait_for_change; do
+  render || echo 'Still showing the last working version. Waiting for changes…' >&2
+done
