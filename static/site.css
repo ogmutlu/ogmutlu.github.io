@@ -27,7 +27,8 @@ body {
 
 .site-header nav {
   display: flex;
-  gap: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
 }
 
 .site-header a {
@@ -61,7 +62,7 @@ a {
   text-underline-offset: 0.16em;
 }
 
-time {
+time, .details {
   color: #47576c;
   font: 0.875rem/1.4 system-ui, sans-serif;
 }

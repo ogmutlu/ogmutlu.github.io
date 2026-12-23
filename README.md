@@ -20,6 +20,12 @@ Use `zola build --base-url https://OWNER.github.io/REPO/` to build the Zola port
 
 Edit `content/_index.md` to change the heading and bio on the Home page. The Blog tab opens the post list at `/posts/`.
 
+## Edit projects, papers, and the CV
+
+- **Projects:** edit the `[[extra.entries]]` blocks in `content/projects/_index.md`. Entries appear in file order.
+- **Papers:** put the PDF in `content/papers/`, then add an `[[extra.entries]]` block to `content/papers/_index.md` with the filename as its `link`.
+- **CV:** replace `static/cv.pdf`. The home page links to it.
+
 ## Write a post
 
 Add a Markdown file to `content/posts/`. The filename becomes the URL slug. The Blog page lists posts in reverse date order. Use this example as a starting point.
@@ -49,7 +55,7 @@ Omit `[extra]` and `math = true` for a post without equations. KaTeX reads the H
 
 - `zola.toml` sets the site metadata, keeps post bodies literal, and enables Zola's built-in Lean highlighting.
 - `content/_index.md` supplies the home page. `content/posts/_index.md` sets the Blog heading and article sort order.
-- `templates/` contains the shared HTML shell and navigation, landing page, post list, and article layout. `static/site.css` provides the styling. The article layout loads pinned KaTeX assets from jsDelivr for math-enabled posts. `static/math.js` sets inline and display delimiters.
+- `templates/` contains the shared HTML shell and navigation, landing page, post list, article layout, and the `entries.html` list shared by Projects and Papers. `static/site.css` provides the styling. The article layout loads pinned KaTeX assets from jsDelivr for math-enabled posts. `static/math.js` sets inline and display delimiters.
 - `.github/workflows/pages.yml` builds Zola, then adds the Verso HTML and assets under `public/lean/`. On the default branch, it gets the production base URL from GitHub Pages, uploads `public/` as an artifact, and deploys it. Pull requests and other branches build for validation.
 
 ## Preview the interactive Lean companion
