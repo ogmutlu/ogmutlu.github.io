@@ -27,7 +27,7 @@ open Verso.Output (Html)
 open System (FilePath)
 
 /-- Where readers can see the Lean files that posts embed. -/
-def sourceUrl := "https://github.com/ogmutlu/bloguz/blob/main"
+def sourceUrl := "https://github.com/ogmutlu/ogmutlu.github.io/blob/main"
 
 /-- A part of a Markdown file. Text and code start on the given line. -/
 inductive Piece where
