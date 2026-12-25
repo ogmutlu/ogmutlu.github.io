@@ -1,5 +1,6 @@
 base_url = "https://ogmutlu.github.io"
-title = "Bloguz"
+# Shown in browser tabs and search results. The header uses `name` below.
+title = "Oguz Mutlu"
 description = "Notes on logic, proofs, and programs."
 
 # Keep Markdown content literal, including template delimiters in code.
@@ -10,3 +11,6 @@ style = "class"
 light_theme = "github-light"
 dark_theme = "github-dark"
 error_on_missing_language = true
+
+[extra]
+name = "Oğuz Mutlu"

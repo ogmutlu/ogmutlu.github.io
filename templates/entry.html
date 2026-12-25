@@ -1,10 +1,21 @@
 {# Expects `entry`, the `base` URL for relative links, and the `heading` tag name. #}
+{% if entry.link and entry.link is containing(pat="://") %}{% set url = entry.link %}{% elif entry.link %}{% set url = base ~ entry.link %}{% endif %}
 <li>
   <span class="details">{{ entry.details }}</span>
   {% if entry.link %}
-  <{{ heading }}><a href="{% if entry.link is containing(pat='://') %}{{ entry.link }}{% else %}{{ base }}{{ entry.link }}{% endif %}">{{ entry.title }}</a></{{ heading }}>
+  <{{ heading }}><a href="{{ url }}">{{ entry.title }}</a></{{ heading }}>
   {% else %}
   <{{ heading }}>{{ entry.title }}</{{ heading }}>
   {% endif %}
   <p>{{ entry.description }}</p>
+  {% if entry.link or entry.slides or entry.website %}
+  <div class="files">
+    {% if entry.link %}
+    {% if entry.link is ending_with(pat=".pdf") %}{% set label = "PDF" %}{% elif entry.link is containing(pat="://github.com/") %}{% set label = "GitHub" %}{% else %}{% set label = "Open" %}{% endif %}
+    <a href="{{ url }}" aria-label="{{ label }}: {{ entry.title }}">{{ label }}</a>
+    {% endif %}
+    {% if entry.slides %}<a href="{{ base }}{{ entry.slides }}" aria-label="Slides: {{ entry.title }}">Slides</a>{% endif %}
+    {% if entry.website %}<a href="{{ entry.website }}" aria-label="Website: {{ entry.title }}">Website</a>{% endif %}
+  </div>
+  {% endif %}
 </li>

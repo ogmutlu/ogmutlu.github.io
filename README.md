@@ -18,15 +18,15 @@ Use `zola build --base-url https://OWNER.github.io/REPO/` to build the Zola port
 
 ## Edit the introduction
 
-Edit `content/_index.md` to change the heading and bio on the Home page. The Blog tab opens the post list at `/posts/`.
+Edit `content/_index.md` to change the heading, bio, and profile links on the Home page. In `zola.toml`, `name` is the name in the header and `title` is the name in browser tabs, and the heading of the Blog page is the `title` in `content/posts/_index.md`. The Blog tab opens the post list at `/posts/`.
 
-## Edit projects, university work, and the CV
+## Edit projects, academic writing, and the CV
 
-- **Projects:** edit the `[[extra.entries]]` blocks in `content/projects/_index.md`. Entries appear in file order.
-- **University:** edit the `[[extra.entries]]` blocks in `content/university/_index.md`. Each one names its `section`: Theses, Seminar papers, or Courses. For a thesis or paper, put the PDF in `content/university/` and use the filename as the `link`. Courses can go without a link. The `sections` list at the top sets the order of the sections.
+- **Projects:** edit the `[[extra.entries]]` blocks in `content/projects/_index.md`. Entries appear in file order. `link` is the GitHub repository; add `website = "https://…"` for a second button.
+- **Academic writing:** edit the `[[extra.entries]]` blocks in `content/academic-writing/_index.md`. Each one names its `section`: Theses or Seminar papers. For a thesis or paper, put the PDF in `content/academic-writing/` and use the filename as the `link`; add `slides = "file.pdf"` to link the slides of a talk too. List courses as plain text in `courses` at the top; they appear as bullet points under the heading set in `courses_title`. The `sections` list at the top sets the order of the sections.
 - **CV:** replace `static/cv.pdf`. The home page links to it.
 
-Add `featured = true` to a project or university entry to also list it under **Selected work** on the home page. The newest published post appears there under **Latest post**.
+Add `featured = true` to a project or academic writing entry to also list it under **Latest work** on the home page. The newest published post appears there under **Latest post**.
 
 ## Write a post
 
@@ -93,7 +93,7 @@ Invariant
 
 - `zola.toml` sets the site metadata, keeps post bodies literal, and enables Zola's built-in syntax highlighting.
 - `content/_index.md` supplies the home page. `content/posts/_index.md` sets the Blog heading and article sort order.
-- `templates/` contains the shared HTML shell and navigation, landing page, post list, article layout, 404 page, and the `entries.html` list shared by Projects and University. `static/site.css` provides the styling and the colors of both themes, and `static/fonts/` holds Source Serif 4 and the math font New Computer Modern Math with their licenses. The logo is drawn in `templates/base.html` and `static/favicon.svg`. `static/math.css` styles formulas and is loaded on posts that enable math.
+- `templates/` contains the shared HTML shell and navigation, landing page, post list, article layout, 404 page, and the `entries.html` list shared by Projects and Academic writing. `static/site.css` provides the styling and the colors of both themes, and `static/fonts/` holds Source Serif 4 and the math font New Computer Modern Math with their licenses. The logo is drawn in `templates/base.html` and `static/favicon.svg`. `static/math.css` styles formulas and is loaded on posts that enable math.
 - `static/theme.js` runs the theme button. The site follows the system theme until a reader picks the other one, and the browser remembers that choice. Zola writes the light and dark code colors to `giallo-light.css` and `giallo-dark.css`.
 - `verso/` is a Lake project that pins the Lean toolchain and the Verso dependency. Its `Main.lean` copies the site and replaces the `lean4` fences in the copy with Verso's HTML and the formulas with MathML from `mathml.py`. Zola then builds that copy. Your Markdown files stay as they are. `static/lean.css` gives the interactive code the site's colors.
 - `.github/workflows/pages.yml` runs the same two steps. On the default branch, it gets the production base URL from GitHub Pages, uploads `public/` as an artifact, and deploys it. Pull requests and other branches build for validation.

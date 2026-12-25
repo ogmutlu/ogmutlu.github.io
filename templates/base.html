@@ -7,6 +7,7 @@
   <title>{% block title %}{{ config.title }}{% endblock title %}</title>
   <link rel="icon" href="{{ get_url(path='favicon.svg') }}" type="image/svg+xml">
   <link rel="preload" href="{{ get_url(path='fonts/source-serif-4-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ get_url(path='fonts/source-serif-4-latin-ext-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ get_url(path='site.css') }}">
   {% block head %}{% endblock head %}
   <script src="{{ get_url(path='theme.js') }}"></script>
@@ -16,13 +17,13 @@
     <header class="site-header">
       <a class="brand" href="{{ get_url(path='@/_index.md') }}">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2.5v15M4 10h9"/><rect x="-3" y="-3" width="6" height="6" transform="translate(15 10) rotate(45)"/></svg>
-        {{ config.title }}
+        <span>{{ config.extra.name | replace(from="ğ", to='<span class="breve">ğ</span>') | safe }}</span>
       </a>
       <nav aria-label="Main navigation">
         <a href="{{ get_url(path='@/_index.md') }}"{% if path == "/" %} aria-current="page"{% endif %}>Home</a>
-        <a href="{{ get_url(path='@/posts/_index.md') }}"{% if path == "/posts/" %} aria-current="page"{% elif path is starting_with(pat="/posts/") %} aria-current="true"{% endif %}>Blog</a>
         <a href="{{ get_url(path='@/projects/_index.md') }}"{% if path == "/projects/" %} aria-current="page"{% endif %}>Projects</a>
-        <a href="{{ get_url(path='@/university/_index.md') }}"{% if path == "/university/" %} aria-current="page"{% endif %}>University</a>
+        <a href="{{ get_url(path='@/academic-writing/_index.md') }}"{% if path == "/academic-writing/" %} aria-current="page"{% endif %}>Academic writing</a>
+        <a href="{{ get_url(path='@/posts/_index.md') }}"{% if path == "/posts/" %} aria-current="page"{% elif path is starting_with(pat="/posts/") %} aria-current="true"{% endif %}>Blog</a>
       </nav>
       <button class="theme-toggle" type="button" aria-label="Dark theme" title="Switch theme"></button>
     </header>

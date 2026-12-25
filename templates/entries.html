@@ -33,4 +33,14 @@
   {% endfor %}
 </ul>
 {% endif %}
+{% if section.extra.courses %}
+<section>
+  <h2 class="label">{{ section.extra.courses_title | default(value="Courses") }}</h2>
+  <ul class="courses">
+    {% for course in section.extra.courses %}
+    <li>{{ course | markdown(inline=true) | safe }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 {% endblock main %}
